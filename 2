@@ -1,0 +1,97 @@
+import java.util.Scanner;
+
+public class f2 {
+    private static final Scanner scanner = new Scanner(System.in);
+    private static final f1 authSystem = new f1(); // Используем класс f1 из первого файла
+
+    public static void main(String[] args) {
+        System.out.println("--- Вітаємо в системі автентифікації ---");
+        
+        while (true) {
+            printMenu();
+            String choice = scanner.nextLine().trim();
+
+            switch (choice) {
+                case "1":
+                    handleRegistration();
+                    break;
+                case "2":
+                    handleDeletion();
+                    break;
+                case "3":
+                    handleAuthentication();
+                    break;
+                case "4":
+                    handleAddForbiddenWord();
+                    break;
+                case "5":
+                    System.out.println("Вихід з програми. До побачення!");
+                    return;
+                default:
+                    System.out.println("Помилка: Невірний пункт меню. Спробуйте ще раз.");
+            }
+            System.out.println("----------------------------------------");
+        }
+    }
+
+    private static void printMenu() {
+        System.out.println("\nОберіть дію:");
+        System.out.println("1 - Зареєструвати нового користувача");
+        System.out.println("2 - Видалити користувача за ім'ям");
+        System.out.println("3 - Виконати дію від імені користувача (Аутентифікація)");
+        System.out.println("4 - Додати слово до списку заборонених паролів");
+        System.out.println("5 - Вийти з програми");
+        System.out.print("Ваш вибір: ");
+    }
+
+    private static void handleRegistration() {
+        System.out.print("Введіть ім'я користувача (мін. 5 симв., без пробілів): ");
+        String username = scanner.nextLine();
+        System.out.print("Введіть пароль (мін. 10 симв., латиниця, мін. 3 цифри, мін. 1 спецсимвол): ");
+        String password = scanner.nextLine();
+
+        try {
+            authSystem.registerUser(username, password);
+            System.out.println("Успіх: Користувача '" + username + "' успішно зареєстровано!");
+        } catch (UserLimitExceededException e) {
+            System.err.println(e.getMessage());
+        } catch (InvalidUsernameException e) {
+            System.err.println("Помилка імені користувача: " + e.getMessage());
+        } catch (InvalidPasswordException e) {
+            System.err.println("Помилка пароля: " + e.getMessage());
+        }
+    }
+
+    private static void handleDeletion() {
+        System.out.print("Введіть ім'я користувача для видалення: ");
+        String username = scanner.nextLine();
+
+        try {
+            authSystem.deleteUser(username);
+            System.out.println("Успіх: Користувача '" + username + "' успішно видалено.");
+        } catch (UserNotFoundException e) {
+            System.err.println(e.getMessage());
+        }
+    }
+
+    private static void handleAuthentication() {
+        System.out.print("Логін: ");
+        String username = scanner.nextLine();
+        System.out.print("Пароль: ");
+        String password = scanner.nextLine();
+
+        try {
+            authSystem.authenticate(username, password);
+            System.out.println(">>> УСПІХ: Користувач '" + username + "' успішно пройшов аутентифікацію для виконання дії! <<<");
+        } catch (AuthenticationException e) {
+            System.err.println(e.getMessage());
+        }
+    }
+
+    private static void handleAddForbiddenWord() {
+        System.out.print("Введіть нове заборонене слово для паролів: ");
+        String word = scanner.nextLine();
+        authSystem.addForbiddenPassword(word);
+        System.out.println("Слово '" + word + "' додано до чорного списку.");
+    }
+}
