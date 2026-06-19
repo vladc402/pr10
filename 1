@@ -1,0 +1,184 @@
+import java.util.Arrays;
+
+// --- Кастомные исключения ---
+class UserLimitExceededException extends Exception {
+    public UserLimitExceededException(String message) { super(message); }
+}
+
+class InvalidUsernameException extends Exception {
+    public InvalidUsernameException(String message) { super(message); }
+}
+
+class InvalidPasswordException extends Exception {
+    public InvalidPasswordException(String message) { super(message); }
+}
+
+class UserNotFoundException extends Exception {
+    public UserNotFoundException(String message) { super(message); }
+}
+
+class AuthenticationException extends Exception {
+    public AuthenticationException(String message) { super(message); }
+}
+
+// --- Класс Пользователя ---
+class User {
+    private String username;
+    private String password;
+
+    public User(String username, String password) {
+        this.username = username;
+        this.password = password;
+    }
+
+    public String getUsername() { return username; }
+    public String getPassword() { return password; }
+}
+
+// --- Главная подсистема аутентификации ---
+public class f1 {
+    private static final int MAX_USERS = 15;
+    private User[] users = new User[MAX_USERS];
+    private int userCount = 0;
+
+    // Массив для запрещенных паролей (динамически расширяется вручную)
+    private String[] forbiddenPasswords = {"admin", "pass", "password", "qwerty", "ytrewq"};
+
+    // 1. Регистрация нового пользователя
+    public void registerUser(String username, String password) 
+            throws UserLimitExceededException, InvalidUsernameException, InvalidPasswordException {
+        
+        if (userCount >= MAX_USERS) {
+            throw new UserLimitExceededException("Помилка: Досягнуто ліміту користувачів (макс. " + MAX_USERS + ").");
+        }
+
+        validateUsername(username);
+        validatePassword(password);
+
+        // Ищем свободное место в массиве
+        for (int i = 0; i < users.length; i++) {
+            if (users[i] == null) {
+                users[i] = new User(username, password);
+                userCount++;
+                return;
+            }
+        }
+    }
+
+    // 2. Удаление пользователя по имени
+    public void deleteUser(String username) throws UserNotFoundException {
+        for (int i = 0; i < users.length; i++) {
+            if (users[i] != null && users[i].getUsername().equals(username)) {
+                users[i] = null;
+                userCount--;
+                return;
+            }
+        }
+        throw new UserNotFoundException("Помилка: Користувача з ім'ям '" + username + "' не знайдено.");
+    }
+
+    // 3. Аутентификация (Выполнение действия)
+    public void authenticate(String username, String password) throws AuthenticationException {
+        for (int i = 0; i < users.length; i++) {
+            if (users[i] != null && users[i].getUsername().equals(username)) {
+                if (users[i].getPassword().equals(password)) {
+                    return; // Успешно
+                } else {
+                    throw new AuthenticationException("Помилка: Невірний пароль для користувача '" + username + "'.");
+                }
+            }
+        }
+        throw new AuthenticationException("Помилка: Користувача '" + username + "' не існує в системі.");
+    }
+
+    // 4. Добавление запрещенного пароля
+    public void addForbiddenPassword(String word) {
+        if (word == null || word.trim().isEmpty()) return;
+        
+        for (String forbidden : forbiddenPasswords) {
+            if (forbidden.equalsIgnoreCase(word)) return;
+        }
+
+        String[] newForbidden = new String[forbiddenPasswords.length + 1];
+        for (int i = 0; i < forbiddenPasswords.length; i++) {
+            newForbidden[i] = forbiddenPasswords[i];
+        }
+        newForbidden[forbiddenPasswords.length] = word.toLowerCase();
+        forbiddenPasswords = newForbidden;
+    }
+
+    // --- Валидация имени ---
+    private void validateUsername(String username) throws InvalidUsernameException {
+        if (username == null || username.length() < 5) {
+            throw new InvalidUsernameException("Ім'я має містити не менше 5 символів.");
+        }
+        if (containsSpace(username)) {
+            throw new InvalidUsernameException("Ім'я не повинно містити пробілів.");
+        }
+        for (User u : users) {
+            if (u != null && u.getUsername().equals(username)) {
+                throw new InvalidUsernameException("Користувач з таким ім'ям вже зареєстрований.");
+            }
+        }
+    }
+
+    // --- Валидация пароля (Без RegEx и StringBuilder) ---
+    private void validatePassword(String password) throws InvalidPasswordException {
+        if (password == null || password.length() < 10) {
+            throw new InvalidPasswordException("Пароль має бути не менше 10 символів.");
+        }
+        if (containsSpace(password)) {
+            throw new InvalidPasswordException("Пароль не повинен містити пробілів.");
+        }
+
+        int digitCount = 0;
+        boolean hasSpecial = false;
+
+        for (int i = 0; i < password.length(); i++) {
+            char ch = password.charAt(i);
+
+            if (Character.isDigit(ch)) {
+                digitCount++;
+            } else if (isLatinLetter(ch)) {
+                // Латиница — разрешено
+            } else if (isSpecialChar(ch)) {
+                hasSpecial = true;
+            } else {
+                throw new InvalidPasswordException("Пароль містить недопустимі символи. Дозволено: латиниця, цифри, спецсимволи.");
+            }
+        }
+
+        if (digitCount < 3) {
+            throw new InvalidPasswordException("Пароль має містити хоча б 3 цифри.");
+        }
+        if (!hasSpecial) {
+            throw new InvalidPasswordException("Пароль має містити хоча б 1 спеціальний символ.");
+        }
+
+        String lowerPassword = password.toLowerCase();
+        for (String forbidden : forbiddenPasswords) {
+            if (lowerPassword.contains(forbidden)) {
+                throw new InvalidPasswordException("Пароль містить заборонене слово: '" + forbidden + "'.");
+            }
+        }
+    }
+
+    private boolean containsSpace(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) == ' ' || s.charAt(i) == '\t') return true;
+        }
+        return false;
+    }
+
+    private boolean isLatinLetter(char ch) {
+        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    }
+
+    private boolean isSpecialChar(char ch) {
+        String specials = "!@#$%^&*()-_=+[{]};:'\",<.>/?\\|`~";
+        for (int i = 0; i < specials.length(); i++) {
+            if (specials.charAt(i) == ch) return true;
+        }
+        return false;
+    }
+}
